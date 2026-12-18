@@ -1,0 +1,52 @@
+name: Florescer CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-only-root
+          MYSQL_DATABASE: florescer_test
+          MYSQL_USER: florescer_test
+          MYSQL_PASSWORD: test-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PHP and JavaScript
+        run: |
+          php --version
+          php -m | grep -i pdo_mysql
+          find api -name '*.php' -print0 | xargs -0 -n1 php -l
+          node --check app.js
+      - name: Initialize test database
+        run: mysql --protocol=tcp -h 127.0.0.1 -u florescer_test -ptest-only-password florescer_test < database/schema.sql
+      - name: Run API integration tests
+        env:
+          FLORESCER_DB_HOST: 127.0.0.1
+          FLORESCER_DB_NAME: florescer_test
+          FLORESCER_DB_USER: florescer_test
+          FLORESCER_DB_PASSWORD: test-only-password
+          FLORESCER_ALLOW_INSECURE_LOCALHOST: "true"
+        run: |
+          export FLORESCER_APP_KEY="$(php -r 'echo base64_encode(random_bytes(32));')"
+          php -S 127.0.0.1:8080 > /tmp/florescer-ci.log 2>&1 &
+          server=$!
+          trap 'kill "$server"; cat /tmp/florescer-ci.log' EXIT
+          for i in {1..10}; do
+            if curl --fail --silent 'http://127.0.0.1:8080/api/index.php?action=session' >/dev/null; then break; fi
+            sleep 1
+          done
+          python3 tests/integration.py
