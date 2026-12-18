@@ -31,6 +31,9 @@ jobs:
           php -m | grep -i pdo_mysql
           find api tools -name '*.php' -print0 | xargs -0 -n1 php -l
           node --check app.js
+          node --check pwa.js
+          node --check sw.js
+          node --test tests/pwa.test.cjs
       - name: Initialize test database
         run: mysql --protocol=tcp -h 127.0.0.1 -u florescer_test -ptest-only-password florescer_test < database/schema.sql
       - name: Run API integration tests
