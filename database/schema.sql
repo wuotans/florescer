@@ -1,9 +1,20 @@
 -- Florescer: MySQL 5.7+ / MariaDB 10.2+ (InnoDB).
 -- Selecione o banco criado no cPanel antes de importar.
+CREATE TABLE IF NOT EXISTS clinics (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(160) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS patients (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   email VARCHAR(254) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  role ENUM('patient','clinic') NOT NULL DEFAULT 'patient',
+  clinic_id BIGINT UNSIGNED NULL,
+  must_change_password TINYINT(1) NOT NULL DEFAULT 0,
+  INDEX idx_account_clinic(clinic_id, role),
+  CONSTRAINT fk_account_clinic FOREIGN KEY(clinic_id) REFERENCES clinics(id),
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

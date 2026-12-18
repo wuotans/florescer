@@ -29,7 +29,7 @@ jobs:
         run: |
           php --version
           php -m | grep -i pdo_mysql
-          find api -name '*.php' -print0 | xargs -0 -n1 php -l
+          find api tools -name '*.php' -print0 | xargs -0 -n1 php -l
           node --check app.js
       - name: Initialize test database
         run: mysql --protocol=tcp -h 127.0.0.1 -u florescer_test -ptest-only-password florescer_test < database/schema.sql

@@ -1,37 +1,51 @@
 # Florescer — Minha jornada FIV
 
-Aplicativo web responsivo para acompanhamento educativo da jornada de fertilização in vitro. Frontend em HTML/CSS/JavaScript, backend PHP e banco MySQL/MariaDB.
+Aplicativo web responsivo para acompanhamento educativo da fertilização in vitro. HTML/CSS/JavaScript, backend PHP e MySQL/MariaDB.
 
-## Funcionalidades
-- Cadastro de contas, login e logout.
-- Jornada individual, calendário, medicamentos previamente prescritos, diário emocional e biblioteca.
-- Armazenamento no servidor, isolamento por usuário, controle de versão dos registros e exclusão de conta.
-- Senhas armazenadas com hash, consultas preparadas, sessões com cookies HttpOnly/SameSite, HTTPS obrigatório em hospedagem, proteção CSRF, limitação de tentativas e criptografia autenticada AES-256-GCM para o conteúdo da jornada. Não armazena registros clínicos no localStorage.
+## Fluxo da clínica e da paciente
+
+- A clínica possui acesso próprio e cadastra suas pacientes. Não há cadastro público.
+- Cada conta da paciente recebe uma senha temporária, exibida uma vez à clínica, e deve alterá-la no primeiro acesso. Entregue-a por canal seguro; o sistema não envia e-mail.
+- No portal, a clínica define a etapa atual, início do tratamento e da etapa, etapas não aplicáveis, orientações, consultas, ultrassons, exames, procedimentos e medicações já prescritas (nome, dose/via/orientações, datas e horário). Para vários horários, cadastre um item por horário.
+- A paciente acompanha o plano publicado. Pode confirmar medicamentos e compromissos, registrar sentimentos e manter seu diário privado; não pode alterar a etapa, prescrição ou agendamento. O servidor verifica papéis e vínculo com a clínica, não apenas a interface.
+- A tela da paciente atualiza as informações ao retornar ao app e periodicamente enquanto aberta, sem sobrescrever formulários em edição. Não há notificações push/e-mail/SMS.
+- Cada clínica enxerga apenas suas próprias pacientes. A clínica vê confirmações registradas pela paciente, mas não lê seu diário emocional. A confirmação é autorrelatada, não comprovação de administração clínica.
+- A publicação usa controle de revisão; mudanças simultâneas exigem recarregamento. Alterações em itens de agenda ou medicação reiniciam as respectivas confirmações para evitar associar confirmações antigas ao plano modificado.
 
 ## Instalação na HostGator (cPanel)
-1. Selecione PHP **8.2 ou superior**, com PDO MySQL e OpenSSL habilitados.
-2. Em **Bancos de dados MySQL**, crie o banco e um usuário com senha forte. Atribua as permissões de importação e uso do banco.
-3. No phpMyAdmin, selecione o banco e importe `database/schema.sql`.
-4. Envie `index.html`, `style.css`, `app.js`, `.htaccess` e a pasta `api/` para a raiz do domínio/subdomínio (ou subpasta exclusiva). Inclua arquivos ocultos. Não publique `database/`, `tests/` ou `.github/`.
-5. Copie `api/config.example.php` como `api/config.php` e informe os dados do banco. **Nunca envie o config.php ao GitHub.** Preferencialmente, mantenha a configuração fora de public_html e defina `FLORESCER_CONFIG_FILE` com o caminho absoluto.
-6. Gere uma chave exclusiva de 32 bytes com `php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'` e configure `app_key`. Guarde uma cópia protegida, separada dos backups do banco: sem ela, registros criptografados não poderão ser recuperados. Não altere a chave sem um plano de migração.
-7. Habilite HTTPS/AutoSSL. Abra o endereço do app em HTTPS, crie duas contas fictícias e valide o isolamento entre elas.
-8. Após instalar o schema, limite as permissões do usuário de runtime a SELECT, INSERT, UPDATE e DELETE quando possível.
 
-Alternativamente, use variáveis de ambiente `FLORESCER_DB_HOST`, `FLORESCER_DB_PORT`, `FLORESCER_DB_NAME`, `FLORESCER_DB_USER`, `FLORESCER_DB_PASSWORD`, `FLORESCER_APP_KEY` (Base64), `FLORESCER_ALLOW_REGISTRATION` (true/false). Não exponha credenciais ao navegador ou logs.
+1. PHP **8.2+**, com PDO MySQL e OpenSSL.
+2. Crie banco e usuário MySQL com senha forte. Importe `database/schema.sql` em um banco vazio.
+   - **Atualização de uma instalação da versão anterior:** faça backup e execute `database/migration_002.sql` uma única vez. Contas antigas ficam sem vínculo com uma clínica; não são acessíveis por nenhuma clínica. Para uso futuro, atribua vínculos somente após verificar autorização e identidade, e revise/publice o plano. Não execute a migração em uma instalação nova.
+3. Publique `index.html`, `style.css`, `app.js`, `.htaccess` e `api/` no diretório do domínio/subdomínio. Inclua arquivos ocultos. Não publique `database/`, `tools/`, `tests/` ou `.github/`.
+4. Configure `api/config.php` a partir de `api/config.example.php`, preferencialmente fora de public_html com a variável `FLORESCER_CONFIG_FILE`. Nunca versione o arquivo real.
+5. Gere uma chave exclusiva de 32 bytes: `php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'` e informe em `app_key`. Mantenha backup protegido da chave, separado do banco; se perdida, não será possível recuperar as jornadas criptografadas.
+6. Ative HTTPS/AutoSSL. O app exige HTTPS fora do localhost.
+7. **Criar a clínica inicial:** no terminal SSH/cPanel, mantenha `tools/create-clinic.php` e a configuração fora da raiz pública. Se o script estiver em diretório separado, defina `FLORESCER_CONFIG_FILE` com o caminho absoluto do config. Execute:
+   ```bash
+   php tools/create-clinic.php "Nome da Clínica" equipe@exemplo.com
+   ```
+   O comando gera senha temporária, exibida somente naquele momento. Use-a para acessar a clínica e alterá-la. Não exponha a saída em logs compartilhados. Repita com outro e-mail para criar outra clínica isolada.
+8. No portal, crie uma paciente fictícia, publique um plano e teste o login da paciente. Utilize bancos e contas de teste antes de liberar o aplicativo.
+9. Limite as permissões de runtime do usuário MySQL a SELECT, INSERT, UPDATE, DELETE após instalação/migração.
 
-## Desenvolvimento local
+Variáveis opcionais de configuração: `FLORESCER_DB_HOST`, `FLORESCER_DB_PORT`, `FLORESCER_DB_NAME`, `FLORESCER_DB_USER`, `FLORESCER_DB_PASSWORD`, `FLORESCER_APP_KEY` (Base64). Cadastro público permanentemente desativado.
 
-Configure banco, importe o schema e configure o arquivo ou as variáveis de ambiente. Defina `FLORESCER_ALLOW_INSECURE_LOCALHOST=true` apenas para desenvolvimento em localhost. Execute `php -S 127.0.0.1:8080` na raiz. Abra http://127.0.0.1:8080. Para os testes, utilize exclusivamente um banco descartável.
+## Desenvolvimento local e testes
 
-## Testes
-- `node --check app.js` e `php -l api/index.php`.
-- `python3 tests/integration.py` (servidor local e banco de teste configurados).
-- O workflow CI roda a validação de sintaxe e o teste de integração com MySQL isolado.
+Em banco descartável, configure o ambiente, importe o schema, execute `php -S 127.0.0.1:8080` e abra http://127.0.0.1:8080. Apenas localmente, defina `FLORESCER_ALLOW_INSECURE_LOCALHOST=true`.
 
-## Antes de usar com pacientes reais
+- `node --check app.js`
+- `php -l api/index.php` e `php -l tools/create-clinic.php`
+- `python3 tests/integration.py` (cria duas clínicas e uma paciente fictícia no banco de testes)
 
-**Versão de avaliação, não apta a produção clínica.** Utilize dados fictícios até completar revisão profissional, avaliação de segurança, privacidade e requisitos aplicáveis da LGPD. Não há validação de e-mail, recuperação de senha, MFA, painel da clínica, auditoria clínica, política de retenção de backups, notificações automáticas nem integração com prescrição. A base armazena o e-mail da conta sem criptografia de campo, e a exclusão da conta não remove cópias de segurança preexistentes. Defina as responsabilidades sobre tratamento de dados, acesso, incidentes, disponibilização de informações e retenção antes de lançamento. A jornada não oferece diagnóstico, tratamento ou prescrição.
+O workflow GitHub Actions realiza validação de sintaxe e testes de integração MySQL, incluindo permissões, isolamento, publicação e proteção contra alteração do plano pela paciente.
+
+## Segurança e limitações
+
+**Ambiente de avaliação, não apto a produção clínica.** Utilize exclusivamente dados fictícios. Há hash de senha, consultas preparadas, sessão segura, CSRF, limitação de tentativas, criptografia autenticada da jornada (AES-256-GCM) e escopo por clínica. O e-mail e os vínculos de conta não são criptografados por campo. A paciente deve solicitar a exclusão de dados à clínica; o fluxo de atendimento e retenção ainda precisa ser implantado.
+
+Antes da operação real, faça revisão profissional de conteúdo, segurança e privacidade, definição de papéis e obrigações LGPD, auditoria clínica e histórico imutável de alterações, políticas de acesso e backup, recuperação de senha, MFA, verificação de identidade, múltiplos perfis profissionais dentro da mesma clínica, consentimentos e resposta a incidentes. A versão atual possui uma conta de equipe por clínica provisionada pelo CLI. O aplicativo não emite prescrição ou diagnóstico, não decide doses, datas ou etapas automaticamente e não substitui acompanhamento profissional.
 
 ## Referências educativas
 

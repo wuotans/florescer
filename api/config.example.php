@@ -11,6 +11,7 @@ return [
     // Gere 32 bytes aleatórios: php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'
     // Preserve a chave em backup seguro separado do banco de dados.
     'app_key' => '',
-    'allow_registration' => true,
+    // Cadastro público desativado: a clínica cria as contas das pacientes.
+    'allow_registration' => false,
     'allow_insecure_localhost' => false,
 ];
